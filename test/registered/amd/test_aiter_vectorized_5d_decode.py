@@ -14,7 +14,7 @@ import contextlib
 import unittest
 
 from sglang.srt.environ import envs
-from sglang.srt.utils import kill_process_tree
+from sglang.srt.utils import is_gfx1250_supported, kill_process_tree
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.kits.eval_accuracy_kit import GSM8KMixin
 from sglang.test.test_utils import (
@@ -28,6 +28,9 @@ from sglang.test.test_utils import (
 register_amd_ci(est_time=330, suite="base-b-test-1-gpu-small-amd-mi35x")
 
 
+@unittest.skipIf(
+    is_gfx1250_supported(), "aiter's pa_decode_gluon serves gfx942 and gfx950 only"
+)
 class TestAiterVectorized5DDenseDecode(CustomTestCase, GSM8KMixin):
     model = DEFAULT_MODEL_NAME_FOR_TEST
     gsm8k_accuracy_thres = 0.7

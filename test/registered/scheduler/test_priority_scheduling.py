@@ -176,7 +176,8 @@ class TestPriorityScheduling(CustomTestCase):
         # priority=5 arrives -- asyncio.gather gives no arrival-order guarantee.
         # ignore_eos on both: priority=0 stays running when priority=5 arrives
         # (exercises the no-preempt path), and priority=5's runtime must exceed
-        # the stagger so its server-side e2e_latency stays > priority=0's.
+        # the stagger so its server-side e2e_latency stays > priority=0's (4000
+        # tokens take over 3s at MI455X's ~1200 tokens/s).
         async def _send(priority, **sampling):
             return await send_concurrent_generate_requests_with_custom_params(
                 self.base_url,
@@ -184,9 +185,9 @@ class TestPriorityScheduling(CustomTestCase):
             )
 
         async def _run():
-            first = asyncio.create_task(_send(0, max_new_tokens=1000, ignore_eos=True))
+            first = asyncio.create_task(_send(0, max_new_tokens=4000, ignore_eos=True))
             await asyncio.sleep(1.0)
-            second = asyncio.create_task(_send(5, max_new_tokens=1000, ignore_eos=True))
+            second = asyncio.create_task(_send(5, max_new_tokens=4000, ignore_eos=True))
             return (await first) + (await second)
 
         responses = asyncio.run(_run())
@@ -353,8 +354,9 @@ class TestPrioritySchedulingMultipleRunningRequests(CustomTestCase):
 
 
 # Holds the only running slot while later waves arrive: ignore_eos keeps it
-# running for its full length.
-_HOLDER = {"sampling_params": {"max_new_tokens": 1000, "ignore_eos": True}}
+# running for its full length. MI455X decodes ~1200 tokens/s here, so 1000 tokens
+# would end before the last wave arrives.
+_HOLDER = {"sampling_params": {"max_new_tokens": 4000, "ignore_eos": True}}
 
 
 def _send_in_waves(
