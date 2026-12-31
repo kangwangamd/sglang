@@ -88,6 +88,8 @@ else
     fi
     if [[ "${GPU_ARCH}" == "mi35x" ]]; then
         IMAGE_GFX="gfx950"
+    elif [[ "${GPU_ARCH}" == mi45* ]]; then
+        IMAGE_GFX="gfx1250"
     else
         IMAGE_GFX="gfx942"
     fi
@@ -507,7 +509,9 @@ if old in s:
 PY
     fi
 
-    if [[ "${GPU_ARCH}" == "mi35x" ]]; then
+    if [[ "${IMAGE_GFX}" == "gfx1250" ]]; then
+        GPU_ARCH_LIST="gfx1250"
+    elif [[ "${GPU_ARCH}" == "mi35x" ]]; then
         GPU_ARCH_LIST="gfx950"
     else
         GPU_ARCH_LIST="gfx942"

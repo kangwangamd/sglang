@@ -24,11 +24,13 @@ fi
 ROCM_VERSION="rocm10"
 DEFAULT_MI30X_BASE_TAG="${SGLANG_VERSION}-${ROCM_VERSION}-mi30x"
 DEFAULT_MI35X_BASE_TAG="${SGLANG_VERSION}-${ROCM_VERSION}-mi35x"
+DEFAULT_MI45X_BASE_TAG="${SGLANG_VERSION}-${ROCM_VERSION}-mi45x"
 LOCAL_DOCKER_REGISTRY="10.44.14.109:5000"
 
 # Parse command line arguments
 MI30X_BASE_TAG="${DEFAULT_MI30X_BASE_TAG}"
 MI35X_BASE_TAG="${DEFAULT_MI35X_BASE_TAG}"
+MI45X_BASE_TAG="${DEFAULT_MI45X_BASE_TAG}"
 CUSTOM_IMAGE="${AMD_CI_IMAGE:-}"
 BUILD_FROM_DOCKERFILE=""
 GPU_ARCH_BUILD=""
@@ -37,6 +39,7 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --mi30x-base-tag) MI30X_BASE_TAG="$2"; shift 2;;
     --mi35x-base-tag) MI35X_BASE_TAG="$2"; shift 2;;
+    --mi45x-base-tag) MI45X_BASE_TAG="$2"; shift 2;;
     --custom-image) CUSTOM_IMAGE="$2"; shift 2;;
     --build-from-dockerfile) BUILD_FROM_DOCKERFILE="1"; shift;;
     --gpu-arch) GPU_ARCH_BUILD="$2"; shift 2;;
@@ -44,6 +47,7 @@ while [[ $# -gt 0 ]]; do
       ROCM_VERSION="$2"
       MI30X_BASE_TAG="${SGLANG_VERSION}-${ROCM_VERSION}-mi30x"
       MI35X_BASE_TAG="${SGLANG_VERSION}-${ROCM_VERSION}-mi35x"
+      MI45X_BASE_TAG="${SGLANG_VERSION}-${ROCM_VERSION}-mi45x"
       echo "Using ROCm version override: ${ROCM_VERSION}"
       shift 2;;
     -h|--help)
@@ -51,6 +55,7 @@ while [[ $# -gt 0 ]]; do
       echo "Options:"
       echo "  --mi30x-base-tag TAG       Override MI30x base image tag"
       echo "  --mi35x-base-tag TAG       Override MI35x base image tag"
+      echo "  --mi45x-base-tag TAG       Override MI45x (gfx1250) base image tag"
       echo "  --custom-image IMAGE       Use a specific Docker image directly (or set AMD_CI_IMAGE)"
       echo "  --build-from-dockerfile    Build image from docker/rocm.Dockerfile"
       echo "  --gpu-arch ARCH            GPU architecture for Dockerfile build (e.g., gfx950-rocm1000)"
@@ -58,10 +63,10 @@ while [[ $# -gt 0 ]]; do
       echo ""
       echo "Environment:"
       echo "  ENABLE_CACHE_HOST=1|0"
-      echo "      Mount the host cache (AMD_CI_CACHE_HOST) to /sgl-data. Defaults to 1 when AMD_CI_CACHE_HOST is set or RUNNER_NAME contains 300, 325 or 35x, otherwise 0. Missing host cache falls back to container-local /sgl-data."
+      echo "      Mount the host cache (AMD_CI_CACHE_HOST) to /sgl-data. Defaults to 1 when AMD_CI_CACHE_HOST is set or RUNNER_NAME contains 300, 325, 35x or 45x, otherwise 0. Missing host cache falls back to container-local /sgl-data."
       echo "  AMD_CI_CACHE_HOST=PATH"
       echo "      Host directory for the persistent cache. Default: /home/runner/sglang-data."
-      echo "  AMD_CI_GPU_ARCH=mi35x|mi30x"
+      echo "  AMD_CI_GPU_ARCH=mi45x|mi35x|mi30x"
       echo "      GPU architecture for runners whose hostname is not linux-<arch>-gpu-N (non-ARC hosts)."
       exit 0
       ;;
@@ -91,6 +96,10 @@ fi
 case "${GPU_ARCH}" in
   mi35x)
     echo "Runner uses ${GPU_ARCH}; will fetch mi35x image."
+    ;;
+  mi45x|mi455|mi455x)
+    echo "Runner uses ${GPU_ARCH}; will fetch mi45x image."
+    GPU_ARCH="mi45x"
     ;;
   mi30x|mi300|mi325)
     echo "Runner uses ${GPU_ARCH}; will fetch mi30x image."
@@ -160,6 +169,7 @@ find_latest_image() {
   case "${gpu_arch}" in
       mi30x) base_tag="${MI30X_BASE_TAG}" ;;
       mi35x) base_tag="${MI35X_BASE_TAG}" ;;
+      mi45x) base_tag="${MI45X_BASE_TAG}" ;;
       *)     echo "Error: unsupported GPU architecture '${gpu_arch}'" >&2; return 1 ;;
   esac
 
@@ -282,7 +292,7 @@ fi
 if [[ -z "${ENABLE_CACHE_HOST:-}" ]]; then
   RUNNER_NAME_LOWER="${RUNNER_NAME:-}"
   RUNNER_NAME_LOWER="${RUNNER_NAME_LOWER,,}"
-  if [[ "${RUNNER_NAME_LOWER}" == *300* || "${RUNNER_NAME_LOWER}" == *325* || "${RUNNER_NAME_LOWER}" == *35x* ]]; then
+  if [[ "${RUNNER_NAME_LOWER}" == *300* || "${RUNNER_NAME_LOWER}" == *325* || "${RUNNER_NAME_LOWER}" == *35x* || "${RUNNER_NAME_LOWER}" == *45x* ]]; then
     ENABLE_CACHE_HOST="1"
   else
     ENABLE_CACHE_HOST="0"

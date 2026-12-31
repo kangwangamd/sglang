@@ -31,10 +31,11 @@ declare -A ENV_MAP=(
   [SGLANG_USE_AITER]=1
 )
 
-# Conditionally add GPU_ARCHS only for mi35x
-if [[ "${GPU_FAMILY}" == "mi35x" ]]; then
-  ENV_MAP[GPU_ARCHS]="gfx950"
-fi
+# Conditionally add GPU_ARCHS only for mi35x and mi45x
+case "${GPU_FAMILY}" in
+  mi35x) ENV_MAP[GPU_ARCHS]="gfx950" ;;
+  mi45x|mi455|mi455x) ENV_MAP[GPU_ARCHS]="gfx1250" ;;
+esac
 
 # The download-sgl-router action puts the binary in the workspace, which the
 # container mounts at /sglang-checkout.

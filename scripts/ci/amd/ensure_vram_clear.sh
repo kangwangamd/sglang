@@ -157,7 +157,35 @@ dump_gpu_diagnostics() {
     timeout 30 rocm-smi --showmemuse 2>&1 || echo "rocm-smi --showmemuse timed out"
 }
 
+# Cleanup for a host other people also use (AMD_CI_SHARED_HOST=1). It removes only
+# this job's own container and never stops another container or process: if the
+# GPUs are still busy after that, someone else is using them and the job fails.
+ensure_vram_clear_shared() {
+    local attempts="${AMD_CI_SHARED_HOST_ATTEMPTS:-6}" attempt
+    # The default name is shared by every CI job, so it could be someone else's.
+    if [ "$CI_CONTAINER_NAME" = "ci_sglang" ]; then
+        echo "ERROR: AMD_CI_SHARED_HOST=1 needs a CI_CONTAINER_NAME of its own" >&2
+        return 1
+    fi
+    echo "Shared host: removing only $CI_CONTAINER_NAME"
+    docker rm -f "$CI_CONTAINER_NAME" 2>/dev/null || true
+    # Memory freed by a removed container can take a few seconds to drop.
+    for (( attempt = 1; attempt <= attempts; attempt++ )); do
+        if check_job_gpus_free; then
+            return 0
+        fi
+        if (( attempt < attempts )); then sleep 10; fi
+    done
+    echo "ERROR: this job's GPUs are in use and are not ours to free. Running containers:" >&2
+    docker ps --format '  {{.Names}} {{.Status}} {{.Image}}' >&2 || true
+    return 1
+}
+
 ensure_vram_clear() {
+    case "${AMD_CI_SHARED_HOST:-0}" in
+        1|true|yes) ensure_vram_clear_shared; return ;;
+    esac
+
     local max_retries=3
     local retry_count=0
 
