@@ -88,5 +88,21 @@ git -C "$WS" remote set-url origin "$(git -C "$SRC" remote get-url origin)"
 cd "$WS"
 bash scripts/ci/amd/amd_ci_start_container.sh --rocm-version "$ROCM_VERSION"
 bash scripts/ci/amd/amd_ci_install_dependency.sh
+
+# Keep the modules AITER compiles on first use, which take minutes, for the next
+# job. AITER does not check what a cached module was built from, so the path
+# names the AITER commit and the image. Each GPU set has its own directory: AITER
+# waits forever on a build lock left by a killed job in another container, and as
+# the only job on these GPUs we can remove such locks here.
+aiter_rev=$(docker exec "$CI_CONTAINER_NAME" git -c safe.directory='*' -C /sgl-workspace/aiter rev-parse --short=12 HEAD 2>/dev/null || true)
+image_id=$(docker inspect --format '{{.Image}}' "$CI_CONTAINER_NAME")
+image_id="${image_id#sha256:}"
+if [[ -n "$aiter_rev" ]]; then
+  jit_dir="/sgl-data/aiter-jit/$aiter_rev-${image_id:0:12}/gpu${GPUS//,/-}"
+  docker exec "$CI_CONTAINER_NAME" bash -c "mkdir -p $jit_dir/build && find $jit_dir/build -maxdepth 1 -name 'lock_*' -delete"
+  EXEC_ENV=(-e "AITER_JIT_DIR=$jit_dir" ${EXEC_ENV[@]+"${EXEC_ENV[@]}"})
+  echo "[mi45x-ci-job] AITER modules are kept in $jit_dir"
+fi
+
 bash scripts/ci/amd/amd_ci_exec.sh -w /sglang-checkout/test ${EXEC_ENV[@]+"${EXEC_ENV[@]}"} \
   python3 run_suite.py --hw amd --suite "$SUITE" "$@"
