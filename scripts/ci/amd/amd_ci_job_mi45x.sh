@@ -13,6 +13,7 @@
 # root and writes into its /sglang-checkout bind mount.
 set -euo pipefail
 
+EXEC_ENV=()
 GPUS="" SUITE="" WORK_DIR="" ROCM_VERSION="rocm10" MIN_FREE_GB=40
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -22,6 +23,7 @@ while [[ $# -gt 0 ]]; do
     --image) export AMD_CI_IMAGE="$2"; shift 2;;
     --rocm-version) ROCM_VERSION="$2"; shift 2;;
     --min-free-gb) MIN_FREE_GB="$2"; shift 2;;
+    --env) EXEC_ENV+=(-e "$2"); shift 2;;         # KEY=VAL for the suite, repeatable
     --) shift; break;;
     *) echo "Unknown option $1" >&2; exit 2;;
   esac
@@ -86,5 +88,5 @@ git -C "$WS" remote set-url origin "$(git -C "$SRC" remote get-url origin)"
 cd "$WS"
 bash scripts/ci/amd/amd_ci_start_container.sh --rocm-version "$ROCM_VERSION"
 bash scripts/ci/amd/amd_ci_install_dependency.sh
-bash scripts/ci/amd/amd_ci_exec.sh -w /sglang-checkout/test \
+bash scripts/ci/amd/amd_ci_exec.sh -w /sglang-checkout/test ${EXEC_ENV[@]+"${EXEC_ENV[@]}"} \
   python3 run_suite.py --hw amd --suite "$SUITE" "$@"
