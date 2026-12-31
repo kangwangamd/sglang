@@ -81,6 +81,8 @@ echo "[mi45x-ci-job] $(hostname) commit=$(git -C "$SRC" rev-parse HEAD) suite=$S
 bash "$SRC/scripts/ci/amd/ensure_vram_clear.sh" rocm
 trap finish EXIT
 git clone -q --local "$SRC" "$WS"
+# amd_ci_start_container.sh lists the release tags of origin to pick an image.
+git -C "$WS" remote set-url origin "$(git -C "$SRC" remote get-url origin)"
 cd "$WS"
 bash scripts/ci/amd/amd_ci_start_container.sh --rocm-version "$ROCM_VERSION"
 bash scripts/ci/amd/amd_ci_install_dependency.sh
