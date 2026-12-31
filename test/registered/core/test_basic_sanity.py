@@ -5,7 +5,7 @@ MMLU accuracy."""
 
 import unittest
 
-from sglang.srt.utils import is_hip, kill_process_tree
+from sglang.srt.utils import is_gfx1250_supported, is_hip, kill_process_tree
 from sglang.test.ci.ci_register import (
     register_amd_ci,
     register_cuda_ci,
@@ -43,7 +43,11 @@ class TestBasicSanity(
     # base-a, so the threshold can sit right under the measured median.
     # AMD also measures ~99 but with less headroom; keep ~1pp of margin
     # there so small per-step changes don't flake the gate.
-    fwd_occupancy_threshold = 98.0 if is_hip() else 99.0
+    # MI455X (gfx1250) measures 97.4.
+    if is_gfx1250_supported():
+        fwd_occupancy_threshold = 97.0
+    else:
+        fwd_occupancy_threshold = 98.0 if is_hip() else 99.0
 
     @classmethod
     def setUpClass(cls):
