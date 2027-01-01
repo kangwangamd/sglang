@@ -1,0 +1,57 @@
+name: Nightly Test (AMD MI45x)
+
+# The nightly tests that are verified on MI45x (gfx1250), listed in
+# scripts/ci/amd/mi45x_nightly_tests.txt. One job takes the whole 4-GPU machine;
+# scripts/ci/amd/amd_ci_nightly_mi45x.sh splits it between the suites and is the
+# same command used to run them by hand.
+#
+# Manual runs only: no machine has the linux-mi45x-gpu-4 label yet. Add the
+# nightly schedule once one is registered.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or SHA to test. Leave empty for the dispatching ref.'
+        required: false
+        type: string
+        default: ''
+      rocm_version:
+        description: 'ROCm image line'
+        required: false
+        type: string
+        default: rocm101
+
+concurrency:
+  group: nightly-test-amd-mi45x-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  nightly-test-4-gpu-mi45x:
+    if: github.repository == 'sgl-project/sglang'
+    runs-on: linux-mi45x-gpu-4
+    timeout-minutes: 240
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      # HF_TOKEN comes from the runner's environment.
+      - name: Nightly Test MI45x ROCm (4-GPU)
+        env:
+          ROCM_VERSION: ${{ inputs.rocm_version || 'rocm101' }}
+        run: |
+          bash scripts/ci/amd/amd_ci_nightly_mi45x.sh --gpus 0,1,2,3 \
+            --work-dir "$RUNNER_TEMP/mi45x-nightly" --rocm-version "$ROCM_VERSION"
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-mi45x-logs
+          path: ${{ runner.temp }}/mi45x-nightly/nightly-*/
+          if-no-files-found: ignore

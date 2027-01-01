@@ -4,7 +4,9 @@ A stub ``docker`` records every call, so the tests can prove that shared-host
 cleanup touches nothing but the job's own container.
 """
 
+import ast
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -155,6 +157,64 @@ class MI45xScriptsTest(unittest.TestCase):
             run = next(c for c in calls if c.startswith("docker run"))
             self.assertIn("--device /dev/dri/renderD136 ", run)
             self.assertIn("--name mine ", run)
+
+    def nightly(self, fail_suite=""):
+        """Run the nightly script with a stub job that logs its arguments."""
+        job = self.root / "job.sh"
+        job.write_text(
+            '#!/bin/bash\necho "job $CI_CONTAINER_NAME $*" >> "$CALLS"\n'
+            'echo "Test Summary: 1/1 passed"\n'
+            '[[ -z "$FAIL_SUITE" || " $* " != *" --suite $FAIL_SUITE "* ]]\n',
+            newline="\n",
+        )
+        return self.run_script(
+            "amd_ci_nightly_mi45x.sh",
+            "--gpus",
+            "0,1,2,3",
+            "--work-dir",
+            (self.root / "work").as_posix(),
+            AMD_CI_JOB_SCRIPT=job.as_posix(),
+            CI_CONTAINER_NAME="mine",
+            FAIL_SUITE=fail_suite,
+        )
+
+    def test_nightly_runs_every_suite_once_and_reports_failures(self):
+        rc, out, calls = self.nightly()
+        self.assertEqual(rc, 0, out)
+        jobs = [c for c in calls if c.startswith("job ")]
+        self.assertEqual(len(jobs), 7, jobs)
+        parts = [c for c in jobs if "--suite nightly-test-1-gpu-amd " in c]
+        ids = {re.search(r"--auto-partition-id (\d)", c)[1] for c in parts}
+        self.assertEqual((len(parts), ids), (4, {"0", "1", "2", "3"}))
+        # The 2-GPU leg takes GPUs the others used, so it has to come last.
+        self.assertIn("job mine_g0-1 --gpus 0,1 --suite nightly-test-amd ", jobs[-1])
+
+        rc, out, _ = self.nightly(fail_suite="nightly-kernel-test-1-gpu-amd")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("| kernel | FAIL (exit 1) |", out)
+        self.assertIn("| 2-gpu | pass | 1/1 passed |", out)
+
+    def test_nightly_list_only_names_files_a_leg_runs(self):
+        repo = HERE.parents[2]
+        script = (HERE / "amd_ci_nightly_mi45x.sh").read_text(encoding="utf-8")
+        suites = set(re.findall(r"\b(nightly-[a-z0-9-]*amd[a-z0-9-]*) \d+", script))
+        self.assertEqual(len(suites), 4)
+        files = (HERE / "mi45x_nightly_tests.txt").read_text().split()
+        self.assertEqual(files, sorted(set(files)))
+        for name in files:
+            tree = ast.parse((repo / name).read_text(encoding="utf-8"))
+            found = set()
+            for call in ast.walk(tree):
+                if (
+                    isinstance(call, ast.Call)
+                    and getattr(call.func, "id", "") == "register_amd_ci"
+                ):
+                    kwargs = {
+                        k.arg: getattr(k.value, "value", None) for k in call.keywords
+                    }
+                    if kwargs.get("nightly"):
+                        found.add(kwargs["suite"])
+            self.assertTrue(found & suites, f"{name}: {found}")
 
 
 if __name__ == "__main__":
