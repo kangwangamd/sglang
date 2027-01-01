@@ -1,10 +1,16 @@
 import ctypes
+import os
 import threading
 import unittest
 from array import array
 from itertools import product
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+# ROCm maps streams onto 4 hardware queues by default, and two streams on one
+# queue run in order. These tests need their streams to overlap. HIP reads this
+# when it starts.
+os.environ.setdefault("GPU_MAX_HW_QUEUES", "8")
 
 import torch
 
