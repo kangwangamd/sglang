@@ -82,6 +82,8 @@ finish() {
 echo "[mi45x-ci-job] $(hostname) commit=$(git -C "$SRC" rev-parse HEAD) suite=$SUITE gpus=$GPUS -> $AMD_CI_RENDER_DEVICES container=$CI_CONTAINER_NAME"
 bash "$SRC/scripts/ci/amd/ensure_vram_clear.sh" rocm
 trap finish EXIT
+# Without these, a killed job reports the exit code of its last command, often 0.
+trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 git clone -q --local "$SRC" "$WS"
 # amd_ci_start_container.sh lists the release tags of origin to pick an image.
 git -C "$WS" remote set-url origin "$(git -C "$SRC" remote get-url origin)"
