@@ -497,6 +497,12 @@ def run_unittest_files(
         process = None
         output_lines = []
 
+        # Importing sglang here loads ROCm's profiler library, which exports
+        # ROCPROFILER_REGISTER_LIBRARY behind Python's back. A test that inherits
+        # it and imports torch before sglang gets no GPU events from
+        # torch.profiler. os.environ does not have the variable.
+        test_env = os.environ.copy()
+
         def run_one_file(filename, capture_output=False):
             nonlocal process, output_lines, fork_worker
 
@@ -517,6 +523,7 @@ def run_unittest_files(
                     stderr=subprocess.STDOUT,
                     text=True,
                     errors="ignore",  # Ignore non-UTF-8 bytes to prevent UnicodeDecodeError
+                    env=test_env,
                 )
                 output_lines = []
 
@@ -533,7 +540,7 @@ def run_unittest_files(
                 reader_thread.join(timeout=60)
             else:
                 cmd = ["python3", full_path, "-f"]
-                process = subprocess.Popen(cmd, stdout=None, stderr=None)
+                process = subprocess.Popen(cmd, stdout=None, stderr=None, env=test_env)
                 process.wait()
 
             if not use_fork_worker:
