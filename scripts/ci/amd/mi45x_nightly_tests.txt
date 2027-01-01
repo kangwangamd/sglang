@@ -10,6 +10,7 @@ test/registered/basic_perf/test_serving_throughput.py
 test/registered/debug_utils/test_dumper.py
 test/registered/debug_utils/test_soft_watchdog.py
 test/registered/e2e/models/test_compressed_tensors_models.py
+test/registered/e2e/models/test_vlm_models.py
 test/registered/e2e/quantization/test_fp8kv_triton.py
 test/registered/kernels/benchmark/kv_canary/bench_canary_info.py
 test/registered/kernels/benchmark/kv_canary/bench_plan.py
