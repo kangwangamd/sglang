@@ -6,6 +6,7 @@ test/registered/basic_perf/test_embeddings_api.py
 test/registered/basic_perf/test_lora_latency.py
 test/registered/basic_perf/test_score_api.py
 test/registered/basic_perf/test_serving_latency.py
+test/registered/basic_perf/test_serving_throughput.py
 test/registered/debug_utils/test_dumper.py
 test/registered/debug_utils/test_soft_watchdog.py
 test/registered/e2e/models/test_compressed_tensors_models.py
