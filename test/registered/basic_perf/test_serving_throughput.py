@@ -2,6 +2,7 @@
 
 import unittest
 
+from sglang.srt.utils.device import is_gfx1250_supported
 from sglang.test.ci.ci_register import register_amd_ci, register_cuda_ci
 from sglang.test.kits.perf_bench_kit import at_least, check_perf
 from sglang.test.test_utils import (
@@ -97,7 +98,9 @@ class TestServingThroughput(CustomTestCase):
                 "output_throughput",
                 res["output_throughput"],
                 4860,
-                amd=3500,
+                # gfx1250 has no AITER attention kernel for this model, so it
+                # runs the slower Triton attention.
+                amd=3000 if is_gfx1250_supported() else 3500,
                 unit="token/s",
             ),
         )
