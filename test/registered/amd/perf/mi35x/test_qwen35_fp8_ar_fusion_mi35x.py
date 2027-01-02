@@ -22,6 +22,7 @@ from typing import Dict, List
 import requests
 
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import (
     DEFAULT_URL_FOR_TEST,
@@ -99,7 +100,7 @@ def get_fusion_variants() -> List[FusionVariant]:
         ),
         FusionVariant(
             variant="disable-fused-ar-quant-opt-out",
-            hip_visible_devices="4,5,6,7",
+            hip_visible_devices="4,5,6,7" if NODE_GPUS == 8 else "0,1,2,3",
             port_offset=1,
             env_vars={
                 "SGLANG_USE_AITER": "1",
@@ -193,7 +194,7 @@ class TestQwen35Fp8ArFusionMI35x(CustomTestCase):
         summary += "| ------- | ---- | -------- | ------- | ----------- | ------------ | --------- | ------ |\n"
 
         failures = []
-        with ThreadPoolExecutor(max_workers=len(self.variants)) as executor:
+        with ThreadPoolExecutor(max_workers=NODE_GPUS // 4) as executor:
             future_to_variant = {
                 executor.submit(self._run_variant, variant): variant
                 for variant in self.variants

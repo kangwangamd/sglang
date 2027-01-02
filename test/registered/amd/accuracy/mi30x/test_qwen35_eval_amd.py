@@ -14,6 +14,7 @@ import numpy as np
 import yaml
 
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.kits.lm_eval_kit import LMEvalMixin
 from sglang.test.test_utils import (
@@ -30,7 +31,7 @@ register_amd_ci(
 
 QWEN35_MODEL_PATH = "Qwen/Qwen3.5-397B-A17B"
 SERVER_LAUNCH_TIMEOUT = 3600
-TP_SIZE = 8
+TP_SIZE = NODE_GPUS
 
 
 class TestQwen35EvalAMD(LMEvalMixin, CustomTestCase):

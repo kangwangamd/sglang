@@ -31,6 +31,7 @@ from sglang.test.accuracy_test_runner import (
     AccuracyTestResult,
     write_accuracy_github_summary,
 )
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.sgl_eval_utils import run_sgl_eval
 from sglang.test.test_utils import (
@@ -55,7 +56,7 @@ SERVER_LAUNCH_TIMEOUT = 9000
 # Measured 0.9757 at TP8 (sgl-eval gsm8k, real acceptance); measured - 0.05, as
 # for the other sgl-eval gsm8k gates.
 BASELINE_ACCURACY = 0.92
-TP_SIZE = 8
+TP_SIZE = NODE_GPUS
 MAX_RUNNING_REQUESTS = 64
 
 COOKBOOK_ARGS = [

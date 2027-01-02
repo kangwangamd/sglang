@@ -32,6 +32,7 @@ from sglang.test.amd.fixed_length_bench_common import (
     Workload,
     run_cells,
 )
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 
 register_amd_ci(
@@ -153,10 +154,10 @@ def _short_context_cell(
 
 
 def _long_context_cell(attn_dp: int, mem_fraction: str, concs: tuple) -> Cell:
-    """A 70K/300 cell on TP8."""
+    """A 70K/300 cell on the whole node."""
     return _cell(
         workload=WORKLOAD_70K300,
-        tp=8,
+        tp=NODE_GPUS,
         attn_dp=attn_dp,
         concs=concs,
         env=LONG_CONTEXT_ENV,
@@ -184,10 +185,16 @@ SHORT_CONTEXT_CELLS = {
     "8k1k-tp4-dp4": _short_context_cell(WORKLOAD_8K1K, 4, 4, (64,)),
     "8k1k-tp8-dp8": _short_context_cell(WORKLOAD_8K1K, 8, 8, (256, 512, 1024)),
 }
+if NODE_GPUS < 8:
+    SHORT_CONTEXT_CELLS = {
+        k: v for k, v in SHORT_CONTEXT_CELLS.items() if "tp8" not in k
+    }
 LONG_CONTEXT_CELLS = {
-    "70k300-tp8": _long_context_cell(attn_dp=1, mem_fraction="0.92", concs=(2, 4)),
-    "70k300-tp8-dp8": _long_context_cell(
-        attn_dp=8, mem_fraction="0.80", concs=(8, 16, 32)
+    f"70k300-tp{NODE_GPUS}": _long_context_cell(
+        attn_dp=1, mem_fraction="0.92", concs=(2, 4)
+    ),
+    f"70k300-tp{NODE_GPUS}-dp{NODE_GPUS}": _long_context_cell(
+        attn_dp=NODE_GPUS, mem_fraction="0.80", concs=(8, 16, 32)
     ),
 }
 

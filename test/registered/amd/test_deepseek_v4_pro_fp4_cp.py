@@ -12,6 +12,7 @@ import unittest
 from types import SimpleNamespace
 
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.run_eval import run_eval
 from sglang.test.test_utils import (
@@ -66,7 +67,7 @@ class TestDeepseekV4ProFp4CPInterleave(CustomTestCase):
         other_args = [
             "--trust-remote-code",
             "--tp",
-            "8",
+            str(NODE_GPUS),
             "--dp",
             "1",
             "--enable-prefill-cp",

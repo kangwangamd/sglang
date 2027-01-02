@@ -13,6 +13,7 @@ import requests
 
 from sglang.srt.utils import kill_process_tree
 from sglang.test.amd.few_shot import check_decode_speed, check_gsm8k
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import (
     DEFAULT_URL_FOR_TEST,
@@ -63,7 +64,7 @@ class TestDeepseekV4ProFp4MTP(CustomTestCase):
         other_args = [
             "--trust-remote-code",
             "--tp",
-            "8",
+            str(NODE_GPUS),
             "--disable-radix-cache",
             "--attention-backend",
             "dsv4",

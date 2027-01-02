@@ -13,6 +13,7 @@ Example usage:
 import os
 import unittest
 
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.amd.server_batch import check_server_batch, setup_server_batch
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import DEFAULT_URL_FOR_TEST, _parse_int_list_env
@@ -47,9 +48,9 @@ class TestNightlyMiniMaxM27Performance(unittest.TestCase):
             "other_args": [
                 "--trust-remote-code",
                 "--tp",
-                "8",
+                str(NODE_GPUS),
                 "--ep-size",
-                "8",
+                str(NODE_GPUS),
                 "--attention-backend",
                 "aiter",
                 "--mem-fraction-static",
