@@ -16,6 +16,7 @@ Registry: nightly-perf-test-8-gpu-amd-mi35x-kimi-k31-pro suite
 import os
 import unittest
 
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.amd.server_batch import check_server_batch, setup_server_batch
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import DEFAULT_URL_FOR_TEST, _parse_int_list_env
@@ -54,7 +55,7 @@ class TestNightlyKimiK31ProPerformanceMI35x(unittest.TestCase):
             "other_args": [
                 "--trust-remote-code",
                 "--tp-size",
-                "8",
+                str(NODE_GPUS),
                 "--mem-fraction-static",
                 "0.85",
                 "--chunked-prefill-size",

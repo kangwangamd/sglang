@@ -53,6 +53,7 @@ from sglang.test.accuracy_test_runner import (
     AccuracyTestResult,
     write_accuracy_github_summary,
 )
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.sgl_eval_utils import run_sgl_eval
 from sglang.test.test_utils import (
@@ -84,7 +85,7 @@ class TestGLM53FlashEvalMI35x(unittest.TestCase):
     def test_glm_53_flash(self):
         """Run accuracy test for GLM-5.3-Flash."""
         cookbook_args = [
-            "--ep-size=8",
+            f"--ep-size={NODE_GPUS}",
             "--attention-backend=dsa",
             "--dsa-prefill-backend=tilelang",
             "--dsa-decode-backend=tilelang",
@@ -106,7 +107,7 @@ class TestGLM53FlashEvalMI35x(unittest.TestCase):
         ]
         model = ModelLaunchSettings(
             GLM_53_FLASH_MODEL_PATH,
-            tp_size=8,
+            tp_size=NODE_GPUS,
             extra_args=cookbook_args,
             env={"SGLANG_USE_AITER": "1"},
             variant="TP8-EP8",

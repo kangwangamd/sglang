@@ -12,13 +12,17 @@ import unittest
 
 import torch
 
+from sglang.srt.distributed.device_communicators.quick_all_reduce import (
+    qr_rocm_arch_available,
+)
 from sglang.srt.utils import is_hip
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import CustomTestCase, terminate_and_kill_process_tree
 
 register_amd_ci(est_time=140, suite="base-c-test-large-8-gpu-amd-mi35x")
 
-WORLD = 8
+WORLD = NODE_GPUS
 ROWS = 4
 COLS = 64
 # (custom all-reduce, ROCM_QUICK_REDUCE_QUANTIZATION): QR absent, QR built but disabled,
@@ -106,7 +110,10 @@ def _worker(mode: str) -> None:
     if mode == "qr-int8":
         assert qr_runs, "gfx950 TP must build an enabled QuickAllReduce here"
     if mode == "qr-disabled":
-        assert tp.qr_comm is not None and tp.qr_comm.disabled
+        if qr_rocm_arch_available():
+            assert tp.qr_comm is not None and tp.qr_comm.disabled
+        else:
+            assert tp.qr_comm is None
     if qr_runs:
         assert dcp is not tp, "DCP must not share a TP coordinator whose QR runs"
         assert dcp.qr_comm is None
@@ -114,9 +121,11 @@ def _worker(mode: str) -> None:
         assert dcp is tp, (
             "full-width DCP must reuse a TP coordinator whose QR never runs"
         )
-    # 8 MB of bf16 is inside QR's INT8 range at TP8 (4 MB up), so this is not vacuous.
+    # QR's INT8 range starts at 4 MB at TP8 and 16 MB at TP4, so this is not vacuous.
     # The launcher pins ROCM_QUICK_REDUCE_CAST_BF16_TO_FP16=1, which casts bf16 to fp16.
-    probe = torch.ones(4096, 1024, dtype=torch.bfloat16, device=device)
+    probe = torch.ones(
+        4096, 1024 if WORLD == 8 else 2048, dtype=torch.bfloat16, device=device
+    )
     if qr_runs:
         assert tp.qr_comm.should_quick_allreduce(probe)
     method = dcp._resolve_outplace_all_reduce_method(probe)
@@ -161,6 +170,8 @@ class TestDcpTpAliasAmd(CustomTestCase):
     def _run_mode(self, mode: str) -> None:
         if torch.cuda.device_count() < WORLD:
             self.skipTest(f"needs {WORLD} GPUs")
+        if MODES[mode][1] != "NONE" and not qr_rocm_arch_available():
+            self.skipTest("QuickAllReduce runs on gfx94x and gfx95x only")
         # Like --standalone (the launcher binds a free port), but on loopback:
         # --standalone resolves the hostname, which containers may not.
         cmd = [

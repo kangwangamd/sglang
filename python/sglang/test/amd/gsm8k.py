@@ -5,6 +5,7 @@ import os
 import msgspec
 
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.gsm8k_utils import run_gsm8k_accuracy, run_gsm8k_benchmark
 from sglang.test.test_utils import (
     DEFAULT_TIMEOUT_FOR_SERVER_LAUNCH,
@@ -16,7 +17,7 @@ from sglang.test.test_utils import (
 
 class ModelConfig(msgspec.Struct):
     model_path: str
-    tp_size: int = 8
+    tp_size: int = NODE_GPUS
     accuracy_threshold: float = 0.50
     other_args: list[str] = []
     env_vars: dict[str, str] = {}
@@ -118,7 +119,7 @@ def check_grok_accuracy(case, title, model, tokenizer, *, int4_weight):
         timeout=3600,
         other_args=[
             "--tp",
-            "8",
+            str(NODE_GPUS),
             "--quantization",
             "fp8",
             "--attention-backend",

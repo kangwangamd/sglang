@@ -9,6 +9,7 @@ Registry: nightly-accuracy-test-8-gpu-amd-minimax-m27 suite
 import os
 import unittest
 
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.amd.gsm8k import ModelConfig, check_gsm8k_models
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import DEFAULT_URL_FOR_TEST
@@ -23,14 +24,14 @@ register_amd_ci(
 MINIMAX_M27_MODELS = [
     ModelConfig(
         model_path="MiniMaxAI/MiniMax-M2.7",
-        tp_size=8,
+        tp_size=NODE_GPUS,
         # MI300: mean 0.9216 over 10x full GSM8K (exact CI config); 0.93 never passes.
         accuracy_threshold=0.91,
         timeout=3600,
         variant="TP8+EP8",
         other_args=[
             "--ep-size",
-            "8",
+            str(NODE_GPUS),
             "--trust-remote-code",
             "--attention-backend",
             "aiter",

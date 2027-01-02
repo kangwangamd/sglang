@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 
 from sglang.srt.environ import envs
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.few_shot_gsm8k import run_eval
 from sglang.test.server_fixtures.disaggregation_fixture import (
@@ -74,7 +75,7 @@ class TestDisaggregationPrefillPPAccuracy(PDDisaggregationServerBase):
             "--disaggregation-bootstrap-port",
             cls.bootstrap_port,
             "--tp-size",
-            "2",
+            str(NODE_GPUS // 4),
             "--pp-size",
             "2",
             "--disable-overlap-schedule",
@@ -98,9 +99,9 @@ class TestDisaggregationPrefillPPAccuracy(PDDisaggregationServerBase):
             "--disaggregation-bootstrap-port",
             cls.bootstrap_port,
             "--tp-size",
-            "2",
+            str(NODE_GPUS // 4),
             "--base-gpu-id",
-            "4",
+            str(NODE_GPUS // 2),
             "--attention-backend",
             "aiter",
         ]
@@ -168,7 +169,7 @@ class TestDisaggregationPrefillPPDynamicChunkAccuracy(PDDisaggregationServerBase
             "--disaggregation-bootstrap-port",
             cls.bootstrap_port,
             "--tp-size",
-            "2",
+            str(NODE_GPUS // 4),
             "--pp-size",
             "2",
             "--disable-overlap-schedule",
@@ -193,9 +194,9 @@ class TestDisaggregationPrefillPPDynamicChunkAccuracy(PDDisaggregationServerBase
             "--disaggregation-bootstrap-port",
             cls.bootstrap_port,
             "--tp-size",
-            "2",
+            str(NODE_GPUS // 4),
             "--base-gpu-id",
-            "4",
+            str(NODE_GPUS // 2),
             "--attention-backend",
             "aiter",
         ]
@@ -263,7 +264,7 @@ class TestDisaggregationDecodePPAccuracy(PDDisaggregationServerBase):
             "--disaggregation-bootstrap-port",
             cls.bootstrap_port,
             "--tp-size",
-            "2",
+            str(NODE_GPUS // 4),
             "--pp-size",
             "2",
             "--disable-overlap-schedule",
@@ -287,11 +288,11 @@ class TestDisaggregationDecodePPAccuracy(PDDisaggregationServerBase):
             "--disaggregation-bootstrap-port",
             cls.bootstrap_port,
             "--tp-size",
-            "2",
+            str(NODE_GPUS // 4),
             "--pp-size",
             "2",
             "--base-gpu-id",
-            "4",
+            str(NODE_GPUS // 2),
             "--attention-backend",
             "aiter",
         ]

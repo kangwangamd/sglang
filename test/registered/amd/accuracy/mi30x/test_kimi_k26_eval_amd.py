@@ -13,6 +13,7 @@ import unittest
 
 from sglang.srt.utils import kill_process_tree
 from sglang.test.amd.few_shot import check_kimi_accuracy, launch_kimi
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import (
     DEFAULT_URL_FOR_TEST,
@@ -27,7 +28,7 @@ register_amd_ci(
 KIMI_K26_MODEL_PATH = "moonshotai/Kimi-K2.6"
 SERVER_LAUNCH_TIMEOUT = 3600
 ACCURACY_THRESHOLD = 0.92
-TP_SIZE = 8
+TP_SIZE = NODE_GPUS
 
 
 class TestKimiK26EvalAMD(CustomTestCase):

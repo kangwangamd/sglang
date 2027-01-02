@@ -7,6 +7,7 @@ Registry: nightly-perf-test-8-gpu-amd-mi35x-deepseek-r1-mxfp4 suite
 
 import unittest
 
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.amd.server_batch import check_server_batch_variants, setup_server_batch
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import DEFAULT_URL_FOR_TEST, _parse_int_list_env
@@ -46,7 +47,7 @@ class TestDeepseekR1MXFP4PerfMI35x(unittest.TestCase):
                 "other_args": [
                     "--trust-remote-code",
                     "--tp",
-                    "8",
+                    str(NODE_GPUS),
                     "--chunked-prefill-size",
                     "131072",
                     "--disable-radix-cache",
