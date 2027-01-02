@@ -4,11 +4,12 @@ A stub ``docker`` records every call, so the tests can prove that shared-host
 cleanup touches nothing but the job's own container.
 """
 
-import ast
+import importlib.util
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -158,8 +159,8 @@ class MI45xScriptsTest(unittest.TestCase):
             self.assertIn("--device /dev/dri/renderD136 ", run)
             self.assertIn("--name mine ", run)
 
-    def nightly(self, fail_suite=""):
-        """Run the nightly script with a stub job that logs its arguments."""
+    def run_tier(self, tier, fail_suite=""):
+        """Run amd_ci_tests_mi45x.sh with a stub job that logs its arguments."""
         job = self.root / "job.sh"
         job.write_text(
             '#!/bin/bash\necho "job $CI_CONTAINER_NAME $*" >> "$CALLS"\n'
@@ -167,54 +168,76 @@ class MI45xScriptsTest(unittest.TestCase):
             '[[ -z "$FAIL_SUITE" || " $* " != *" --suite $FAIL_SUITE "* ]]\n',
             newline="\n",
         )
-        return self.run_script(
-            "amd_ci_nightly_mi45x.sh",
+        tests = self.root / "tests.txt"
+        tests.write_text("test/registered/some_test.py\n", newline="\n")
+        rc, out, calls = self.run_script(
+            "amd_ci_tests_mi45x.sh",
+            "--tier",
+            tier,
             "--gpus",
             "0,1,2,3",
             "--work-dir",
             (self.root / "work").as_posix(),
+            "--tests",
+            tests.as_posix(),
             AMD_CI_JOB_SCRIPT=job.as_posix(),
             CI_CONTAINER_NAME="mine",
             FAIL_SUITE=fail_suite,
         )
+        return rc, out, [c for c in calls if c.startswith("job ")]
 
-    def test_nightly_runs_every_suite_once_and_reports_failures(self):
-        rc, out, calls = self.nightly()
+    def assert_split(self, jobs, suite, parts):
+        mine = [c for c in jobs if f"--suite {suite} " in c]
+        ids = {re.search(r"--auto-partition-id (\d)", c)[1] for c in mine}
+        self.assertEqual(len(mine), parts, jobs)
+        self.assertEqual(ids, {str(i) for i in range(parts)})
+        self.assertTrue(all(f"--auto-partition-size {parts}" in c for c in mine))
+
+    def test_nightly_runs_every_suite_once(self):
+        rc, out, jobs = self.run_tier("nightly")
         self.assertEqual(rc, 0, out)
-        jobs = [c for c in calls if c.startswith("job ")]
         self.assertEqual(len(jobs), 7, jobs)
-        parts = [c for c in jobs if "--suite nightly-test-1-gpu-amd " in c]
-        ids = {re.search(r"--auto-partition-id (\d)", c)[1] for c in parts}
-        self.assertEqual((len(parts), ids), (4, {"0", "1", "2", "3"}))
+        self.assertTrue(all("-- --nightly " in c for c in jobs))
+        self.assert_split(jobs, "nightly-test-1-gpu-amd", 4)
         # The 2-GPU leg takes GPUs the others used, so it has to come last.
         self.assertIn("job mine_g0-1 --gpus 0,1 --suite nightly-test-amd ", jobs[-1])
 
-        rc, out, _ = self.nightly(fail_suite="nightly-kernel-test-1-gpu-amd")
+    def test_extra_runs_every_suite_once_and_reports_failures(self):
+        rc, out, jobs = self.run_tier("extra", "extra-a-test-2-gpu-large-amd")
         self.assertEqual(rc, 1, out)
-        self.assertIn("| kernel | FAIL (exit 1) |", out)
-        self.assertIn("| 2-gpu | pass | 1/1 passed |", out)
+        self.assertEqual(len(jobs), 9, jobs)
+        self.assertFalse(any("--nightly" in c for c in jobs))
+        self.assert_split(jobs, "extra-a-test-1-gpu-small-amd", 4)
+        self.assert_split(jobs, "extra-a-test-1-gpu-large-amd", 4)
+        # Not split: its tests do not fit in host memory side by side.
+        self.assertIn(
+            "job mine_g0-1 --gpus 0,1 --suite extra-a-test-2-gpu-large-amd ", jobs[-1]
+        )
+        self.assertIn("| extra-a-test-2-gpu-large-amd-0 | FAIL (exit 1) |", out)
+        self.assertIn("| extra-a-test-1-gpu-small-amd-3 | pass | 1/1 passed |", out)
 
-    def test_nightly_list_only_names_files_a_leg_runs(self):
+    def test_lists_only_name_files_a_leg_runs(self):
         repo = HERE.parents[2]
-        script = (HERE / "amd_ci_nightly_mi45x.sh").read_text(encoding="utf-8")
-        suites = set(re.findall(r"\b(nightly-[a-z0-9-]*amd[a-z0-9-]*) \d+", script))
-        self.assertEqual(len(suites), 4)
-        files = (HERE / "mi45x_nightly_tests.txt").read_text().split()
-        self.assertEqual(files, sorted(set(files)))
-        for name in files:
-            tree = ast.parse((repo / name).read_text(encoding="utf-8"))
-            found = set()
-            for call in ast.walk(tree):
-                if (
-                    isinstance(call, ast.Call)
-                    and getattr(call.func, "id", "") == "register_amd_ci"
-                ):
-                    kwargs = {
-                        k.arg: getattr(k.value, "value", None) for k in call.keywords
-                    }
-                    if kwargs.get("nightly"):
-                        found.add(kwargs["suite"])
-            self.assertTrue(found & suites, f"{name}: {found}")
+        # Loaded by path: importing the sglang package needs torch.
+        spec = importlib.util.spec_from_file_location(
+            "ci_register", repo / "python/sglang/test/ci/ci_register.py"
+        )
+        registry = importlib.util.module_from_spec(spec)
+        sys.modules["ci_register"] = registry
+        spec.loader.exec_module(registry)
+        script = (HERE / "amd_ci_tests_mi45x.sh").read_text(encoding="utf-8")
+        for tier in ("nightly", "extra"):
+            suites = set(re.findall(rf"^\d ({tier}-\S+) \d+ ", script, re.M))
+            self.assertTrue(suites)
+            files = (HERE / f"mi45x_{tier}_tests.txt").read_text().split()
+            self.assertEqual(files, sorted(set(files)))
+            for name in files:
+                found = {
+                    r.effective_suite
+                    for r in registry.ut_parse_one_file(str(repo / name))[0]
+                    if r.backend.name == "AMD" and r.disabled is None
+                }
+                self.assertTrue(found & suites, f"{name}: {found}")
 
 
 if __name__ == "__main__":
