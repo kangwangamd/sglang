@@ -107,5 +107,15 @@ if [[ -n "$aiter_rev" ]]; then
   echo "[mi45x-ci-job] AITER modules are kept in $jit_dir"
 fi
 
+# Build the Rust radix tree, about a minute, before the tests. Otherwise the first
+# test builds it while its server starts and can pass the 300 s start limit.
+bash scripts/ci/amd/amd_ci_exec.sh -w /sglang-checkout/test python3 -c '
+import logging
+logging.basicConfig(level=logging.INFO)
+from sglang.srt.mem_cache.rust_tree_core.extension import load_tree_core_extension
+load_tree_core_extension()
+load_tree_core_extension(inspection=True)
+' || echo "::warning::Could not build the Rust radix tree; the tests will try again"
+
 bash scripts/ci/amd/amd_ci_exec.sh -w /sglang-checkout/test ${EXEC_ENV[@]+"${EXEC_ENV[@]}"} \
   python3 run_suite.py --hw amd --suite "$SUITE" "$@"
