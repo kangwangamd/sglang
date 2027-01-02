@@ -15,6 +15,7 @@ import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
 
+from sglang.srt.utils import is_gfx95_supported
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import CustomTestCase
 
@@ -368,9 +369,11 @@ class TestFusedWoBCollective(CustomTestCase):
     def test_cache_flush_failure_prevents_construction_on_every_rank(self):
         self._spawn(_host_check_worker, "empty_cache", world=2)
 
+    @unittest.skipUnless(is_gfx95_supported(), "the fused path runs on gfx950 only")
     def test_placement_failure_releases_real_windows_and_allows_fallback(self):
         self._spawn(_placement_worker, world=2)
 
+    @unittest.skipUnless(is_gfx95_supported(), "the fused path runs on gfx950 only")
     def test_fused_result_matches_the_split_path(self):
         """What signature conformance cannot show: that the bytes move.
 

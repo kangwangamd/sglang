@@ -7,6 +7,7 @@ import requests
 from sglang.srt.server_args import ZMQ_TCP_PORT_DELTA
 from sglang.srt.utils import kill_process_tree
 from sglang.srt.utils.network import is_port_available
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.few_shot_gsm8k import run_eval as run_eval_few_shot_gsm8k
 from sglang.test.test_utils import (
@@ -48,11 +49,11 @@ register_amd_ci(est_time=2400, suite="nightly-test-8-gpu-amd", nightly=True)
 
 common_args = [
     "--tp-size",
-    "8",
+    str(NODE_GPUS),
     "--ep-size",
-    "8",
+    str(NODE_GPUS),
     "--attn-dp-size",
-    "8",
+    str(NODE_GPUS),
     "--moe-a2a-backend",
     "mori",
     "--trust-remote-code",

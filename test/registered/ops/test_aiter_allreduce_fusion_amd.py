@@ -17,12 +17,16 @@ from sglang.srt.layers.layer_boundary.fusions.allreduce import fused_attn_input
 from sglang.srt.layers.moe import utils as moe_utils
 from sglang.srt.model_executor.forward_mode import ForwardMode
 from sglang.srt.runtime_context import get_context, get_flags, get_parallel
+from sglang.srt.utils import is_gfx1250_supported
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.communicator_patch import patch_communicator
 from sglang.test.test_utils import CustomTestCase, publish_build_topology
 
 register_amd_ci(est_time=240, suite="base-c-test-large-8-gpu-amd")
 
+# At TP4 on gfx1250 the fused kernel takes inputs up to 1 MiB (64 x 8192 bf16).
+PREFILL_ROWS = 64 if is_gfx1250_supported() else 128
 HIDDEN_DIMS = [2880, 4096, 5120, 6144, 7168, 8192]
 
 
@@ -251,12 +255,12 @@ class TestAiterAllreduceFusionAmd(unittest.TestCase):
         )
 
     def test_fused_ar_rms_benchmark(self):
-        if self._gpu_count() < 8:
-            self.skipTest("This test requires at least 8 GPUs.")
+        if self._gpu_count() < NODE_GPUS:
+            self.skipTest(f"This test requires at least {NODE_GPUS} GPUs.")
 
         rows = self._run_benchmark(
-            nproc=8,
-            prefill_shapes="128x7168,512x7168,2048x7168,4096x7168,5120x7168",
+            nproc=NODE_GPUS,
+            prefill_shapes=f"{PREFILL_ROWS}x7168,512x7168,2048x7168,4096x7168,5120x7168",
             decode_shapes="1x7168,8x7168,64x7168,512x7168",
         )
 
@@ -293,7 +297,7 @@ class TestAiterAllreduceFusionAmd(unittest.TestCase):
         # hidden_dims: 2880 (GPT-OSS), 4096 (Qwen3.5), 5120, 6144 (Mixtral),
         # 7168 (DeepSeek), 8192 (Llama-70B)
         decode = ",".join(f"{m}x{n}" for n in HIDDEN_DIMS for m in [1, 4, 16])
-        prefill = ",".join(f"128x{n}" for n in HIDDEN_DIMS)
+        prefill = ",".join(f"{PREFILL_ROWS}x{n}" for n in HIDDEN_DIMS)
 
         rows = self._run_benchmark(
             nproc=nproc,

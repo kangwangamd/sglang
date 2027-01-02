@@ -58,6 +58,7 @@ from types import SimpleNamespace
 import requests
 
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.nightly_bench_utils import generate_simple_markdown_report
 from sglang.test.nightly_utils import NightlyBenchmarkRunner
@@ -82,7 +83,7 @@ QWEN38_MXFP4_MODEL_PATH = os.environ.get(
 )
 SERVER_LAUNCH_TIMEOUT = 9000
 BENCH_TIMEOUT = 9000
-TP_SIZE = 8
+TP_SIZE = NODE_GPUS
 # AMD measures 0.9749 on this checkpoint. The gate sits ~5% below it, matching
 # the relative tolerance the sibling Qwen3.5 MI35x evals allow.
 ACCURACY_THRESHOLD = 0.93

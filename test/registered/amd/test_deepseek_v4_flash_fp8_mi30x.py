@@ -32,6 +32,7 @@ import unittest
 from types import SimpleNamespace
 
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.few_shot_gsm8k import run_eval as run_eval_few_shot_gsm8k
 from sglang.test.test_utils import (
@@ -78,7 +79,7 @@ class TestDeepseekV4FlashFp8Mi30x(CustomTestCase):
         other_args = [
             "--trust-remote-code",
             "--tp",
-            "8",
+            str(NODE_GPUS),
             "--attention-backend",
             "dsv4",
             "--page-size",

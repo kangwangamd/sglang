@@ -17,6 +17,7 @@ Example usage:
 import os
 import unittest
 
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.nightly_bench_utils import generate_simple_markdown_report
 from sglang.test.nightly_utils import NightlyBenchmarkRunner
@@ -40,7 +41,7 @@ GPT_OSS_120B_MODEL_PATH = os.environ.get(
 SERVER_ARGS = [
     "--trust-remote-code",
     "--tp",
-    "8",
+    str(NODE_GPUS),
     "--attention-backend",
     "triton",
     "--chunked-prefill-size",

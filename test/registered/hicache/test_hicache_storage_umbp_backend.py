@@ -20,6 +20,7 @@ from pathlib import Path
 import requests
 
 from sglang.srt.utils import is_hip
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.test_utils import (
     DEFAULT_URL_FOR_TEST,
@@ -45,7 +46,7 @@ UMBP_SERVER_READY_MARKER = (
 UMBP_DRAM_PAGE_SIZE = 2 * 1024 * 1024
 UMBP_DRAM_CAPACITY = 1 * 1024 * 1024 * 1024
 PAGE_SIZE = 256
-TP_SIZE = 8
+TP_SIZE = NODE_GPUS
 
 
 @unittest.skipUnless(is_hip(), "UMBP HiCache requires ROCm.")

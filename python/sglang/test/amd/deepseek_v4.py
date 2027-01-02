@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.test_utils import (
     is_in_ci,
     popen_launch_server,
@@ -15,7 +16,7 @@ def launch_deepseek_v4(model, base_url, timeout, env):
     other_args = [
         "--trust-remote-code",
         "--tp",
-        "8",
+        str(NODE_GPUS),
         "--disable-radix-cache",
         "--attention-backend",
         "dsv4",

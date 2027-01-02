@@ -25,6 +25,7 @@ from sglang.srt.layers.attention.deepseek_v4_backend_hip_radix import (
     UnifiedKvMetadata,
 )
 from sglang.srt.utils import kill_process_tree
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.few_shot_gsm8k import run_eval as run_eval_few_shot_gsm8k
 from sglang.test.test_utils import (
@@ -188,9 +189,9 @@ class TestDeepseekV4DSparkUnifiedKVGSM8K(CustomTestCase):
         other_args = [
             "--trust-remote-code",
             "--tp",
-            "8",
+            str(NODE_GPUS),
             "--attn-dp-size",
-            "8",
+            str(NODE_GPUS),
             "--enable-dp-lm-head",
             "--enable-prefill-delayer",
             "--disable-radix-cache",

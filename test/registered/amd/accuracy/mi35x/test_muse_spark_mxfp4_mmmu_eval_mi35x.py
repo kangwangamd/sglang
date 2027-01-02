@@ -28,6 +28,7 @@ from sglang.test.accuracy_test_runner import (
     AccuracyTestResult,
     write_accuracy_github_summary,
 )
+from sglang.test.amd.gpu_count import NODE_GPUS
 from sglang.test.ci.ci_register import register_amd_ci
 from sglang.test.run_eval import run_eval
 from sglang.test.test_utils import (
@@ -52,7 +53,7 @@ SERVER_LAUNCH_TIMEOUT = 9000
 # Full set: 0.751-0.787 over 7 runs on rocm10/rocm724/rocm720 (mean 0.765,
 # sd 0.013), so 0.70 is ~5 sd below the mean.
 BASELINE_ACCURACY = 0.70
-TP_SIZE = 8
+TP_SIZE = NODE_GPUS
 MAX_RUNNING_REQUESTS = 64
 
 # Same as test_muse_spark_mxfp4_eval_mi35x.py, so the two gates share a config.
